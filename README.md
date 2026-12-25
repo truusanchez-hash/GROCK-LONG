@@ -1,53 +1,44 @@
-# Bot YC LONG – Altcoins de bajo-medio volumen (BingX)
+# Bot de reversión BingX → Telegram (avisos, demo o real)
 
-Escanea perpetuos cripto USDT de BingX y avisa por Telegram. **No abre órdenes.**
+## Antes de nada (residentes en España/UE)
+Los futuros perpetuos son derivados (MiFID II); la licencia MiCA de BingX EU no los cubre,
+la CNMV advirtió sobre bingx.com en 2023 y el registro desde la UE está bloqueado desde julio
+de 2026 (según fuentes consultadas en diciembre de 2026; compruébalo). Puedes quedarte sin la
+protección del regulador o con la cuenta restringida.
 
-Enfocado en **altcoins de bajo-medio volumen** (fáciles de mover hacia arriba) según la estrategia YC adaptada a cripto.
+## Señal
+La de siempre: reversión desde EMA55 ± 4 ATR con RSI extremo. Opcional: `PUNTOS_VOLUMEN_MIN`.
 
-## Características principales
+## Salida
+1. Stop inicial en BingX, enviado junto con la entrada.
+2. Al tocar la EMA55 o ganar 1R: cierra el 50 % y sube el stop a la entrada (con comisiones).
+3. El resto corre con stop dinámico a 3 ATR del máximo (mínimo en SHORT).
+4. Al llegar a la banda contraria (3 ATR) el stop se ciñe a 1,2 ATR.
+5. Si desde la banda gira (vuelve dentro o RSI extremo con vela contraria): cierra todo.
 
-- Ruptura de máximos recientes con volumen fuerte + funding bajo/negativo (LONG)
-- Filtro de volumen 24h: entre `YC_MIN_VOLUME` y `YC_MAX_VOLUME` (por defecto 0.5M – 15M USDT)
-- Prioriza las monedas de menor volumen dentro del rango (más fáciles de mover)
-- Ventana horaria configurable + parada tras 2 pérdidas seguidas
-- Tamaño de posición calculado para arriesgar una cantidad fija de USDT
+El stop vive en BingX. El parcial y el stop dinámico necesitan el bot encendido.
+
+## Riesgo (valores por defecto)
+0,5 % del capital por operación, x3 aislado, 2 posiciones, parada de entradas al perder 3 %
+en el día (UTC), stop máximo 5 %. Un salto de precio o deslizamiento puede superar esas cifras.
+
+## Puesta en marcha, en este orden
+1. `python -m unittest discover tests`
+2. `python backtest.py BTC-USDT ETH-USDT SOL-USDT --velas 6000`
+3. Clave API en BingX: solo lectura + futuros perpetuos, **sin permiso de retiro**.
+4. En BingX activa el modo cobertura (Hedge).
+5. `MODO=demo` con saldo VST durante al menos 2 semanas. Comprueba en BingX que cada posición
+   tiene su stop, que el parcial funciona y que el stop se mueve.
+6. `MODO=real` y `CONFIRMO_DINERO_REAL=SI`, empezando con poco.
 
 ## Railway
+Variables según `.env.example`. **Añade un Volume** montado en `/data` y pon
+`CARPETA_DATOS=/data`; sin él, al redesplegar el bot olvida sus posiciones (conservan el stop,
+pero dejan de gestionarse). Una sola réplica.
 
-1. Sube el contenido de esta carpeta a un repositorio privado de GitHub.
-2. New Project → Deploy from GitHub repo.
-3. Settings → Deploy → Custom Start Command: `python main.py`
-4. Añade un Volume en `/data` y deja una sola réplica.
-5. Variables: las de `.env.example`. **No subas tokens a GitHub.**
+## Telegram
+`/estado` · `/pausa` · `/seguir` · `/cerrartodo` (solo las posiciones del bot).
 
-Chat ID: escribe a tu bot y abre `https://api.telegram.org/bot<TOKEN>/getUpdates`.
-
-## Variables recomendadas (alts fáciles de mover)
-
-```
-YC_MIN_VOLUME=500000
-YC_MAX_VOLUME=15000000
-YC_SORT_LOW_VOL=1
-RISK_USDT=8
-YC_MAX_OPEN=3
-YC_HOURS=7-17
-```
-
-## Backtest (en tu ordenador)
-
-```bash
-pip install -r requirements.txt
-python yc.py long --top 50 --days 14
-```
-
-## Comandos en Telegram
-
-- `/stats` – resultados y acierto
-- `/abiertas` – posiciones abiertas
-- `/ping` – estado del bot
-
-## Notas importantes
-
-- El bot **solo avisa**. Tú decides si abres la orden.
-- En alts de bajo volumen el slippage puede ser alto → usa tamaño pequeño.
-- Revisa manualmente unlocks / rugs de monedas muy nuevas.
+## Licencia
+Estrategia adaptada de "Reversal Trap Probability Bands" © BigBeluga, CC BY-NC-SA 4.0.
+Uso no comercial y misma licencia para las copias.
